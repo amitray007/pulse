@@ -240,3 +240,18 @@ test("returns 400 on an invalid payload, does not insert", async () => {
   expect(res.json()).toHaveProperty("error");
   expect(inserted).toHaveLength(0);
 });
+
+test("ingest disabled: returns 204 and stores nothing", async () => {
+  const { pool, inserted } = fakePool();
+  const app = buildServer({ pool, registry: registry(), ingestEnabled: false });
+  servers.push(app);
+  for (const url of ["/ingest", "/e"]) {
+    const res = await app.inject({
+      method: "POST",
+      url,
+      payload: { source_type: "test_metric", items: [{ value: 1 }] },
+    });
+    expect(res.statusCode).toBe(204);
+  }
+  expect(inserted).toHaveLength(0);
+});

@@ -32,6 +32,11 @@ export interface CollectorDeps {
    *   - explicit list  → echo the request Origin only when it's in the list.
    */
   corsOrigins?: string[];
+  /**
+   * Store ingested events. When false, `/ingest` still answers 204 but skips validation and storage, so
+   * clients see no errors while collection is paused. Default true.
+   */
+  ingestEnabled?: boolean;
   logger?: boolean;
 }
 
@@ -121,6 +126,8 @@ export function buildServer(deps: CollectorDeps): FastifyInstance {
   // `/e` is a short, neutral alias that avoids tracker/ad-blocker filter-list patterns (many lists
   // match "/ingest", "/collect", "/track", etc.), so a browser beacon is less likely to be blocked.
   const ingest = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    if (deps.ingestEnabled === false) return reply.code(204).send();
+
     let events: EventInput[];
     try {
       events = payloadToEvents(request.body, deps.registry);

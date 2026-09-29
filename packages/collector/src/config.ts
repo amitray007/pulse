@@ -5,6 +5,8 @@ export interface CollectorConfig {
   host: string;
   /** Allowed CORS origins (comma-separated in CORS_ORIGINS). Empty = CORS disabled. */
   corsOrigins: string[];
+  /** Store ingested events (PULSE_INGEST_ENABLED). false = accept and drop. Default true. */
+  ingestEnabled: boolean;
 }
 
 /** Parse a comma-separated origin list; trims blanks. "*" is a valid single entry (allow any). */
@@ -32,11 +34,21 @@ function parsePort(name: string, raw: string | undefined, fallback: number): num
   return port;
 }
 
+/** Parse a true/false env var, failing loudly on anything else. Unset or empty = fallback. */
+function parseBool(name: string, raw: string | undefined, fallback: boolean): boolean {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return fallback;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new Error(`${name} must be true or false, got: ${raw}`);
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): CollectorConfig {
   return {
     databaseUrl: required("DATABASE_URL", env),
     port: parsePort("COLLECTOR_PORT", env.COLLECTOR_PORT, 8080),
     host: env.COLLECTOR_HOST ?? "0.0.0.0",
     corsOrigins: parseOrigins(env.CORS_ORIGINS),
+    ingestEnabled: parseBool("PULSE_INGEST_ENABLED", env.PULSE_INGEST_ENABLED, true),
   };
 }

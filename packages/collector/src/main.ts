@@ -14,7 +14,16 @@ async function main(): Promise<void> {
   // collector still accepts generic events posted directly to /ingest.
   const registry = new SourceRegistry();
 
-  const app = buildServer({ pool, registry, corsOrigins: config.corsOrigins, logger: true });
+  const app = buildServer({
+    pool,
+    registry,
+    corsOrigins: config.corsOrigins,
+    ingestEnabled: config.ingestEnabled,
+    logger: true,
+  });
+  if (!config.ingestEnabled) {
+    app.log.warn("PULSE_INGEST_ENABLED=false: ingest accepts and drops events");
+  }
 
   let closing = false;
   const shutdown = async (): Promise<void> => {
